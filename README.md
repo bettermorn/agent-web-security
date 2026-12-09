@@ -15,6 +15,74 @@
 
 按「谁读」划分：`SKILL.md` 和 `references/` 是给 AI 的作业指导书，`SecuritySkill-使用说明.md` 和 `assets/` 是给人用的，`scripts/` 是被执行的工具。
 
+## 快速使用（Quick Start）
+
+> 只想马上用起来，看完这一节就够。完整用法见技能目录里的 `SecuritySkill-使用说明.md`。
+
+### 第 0 步：确认技能在位
+
+```bash
+SKILL=~/.workbuddy/skills/agent-web-security
+ls $SKILL/SKILL.md && python3 $SKILL/scripts/scan_risky_patterns.py --help | head -5
+```
+
+目录存在即可用，不需要安装依赖（纯标准库，Python 3.9+）。
+
+> 下面命令假设在同一 shell 会话内执行（`$SKILL` 变量在会话内有效）。逐条单独粘贴时，把 `$SKILL` 换成 `~/.workbuddy/skills/agent-web-security` 即可。
+
+### 第 1 步：一条命令摸底
+
+```bash
+# 扫当前项目，只看高危以上
+python3 $SKILL/scripts/scan_risky_patterns.py . --severity high
+
+# 机器可读，便于贴进工单或存档
+python3 $SKILL/scripts/scan_risky_patterns.py . --json > sec.json
+```
+
+输出形如 `[HIGH] app/api/users.py:42  字符串拼接 SQL  →  改用参数化查询`，按 `文件:行` 直接定位，不用再猜。
+
+### 第 2 步：一句话唤起技能
+
+不用记命令，把需求说清楚就行，技能会按层只取相关规范：
+
+| 你想做的事 | 这样说 |
+|---|---|
+| 全量评审 | 「用 agent-web-security 评审 ./my-app，重点看 FastAPI 越权和 Markdown 渲染」 |
+| 单点加固 | 「这段 Agent 工具调用有 SSRF 风险吗？帮我改成安全版本」 |
+| 要基线代码 | 「按规范给我一套 Express 安全中间件，会话存 Redis」 |
+| 接 CI | 「把安全扫描加进 GitHub Actions，高危直接 fail」 |
+| 上线前自查 | 「按清单做一次上线前安全自查」 |
+
+也可显式指定：输入 `/agent-web-security`，或说「用 agent-web-security 技能看这个项目」。
+
+### 第 3 步：直接取基线模板
+
+三个模板复制即用，**改配置后**再上生产：
+
+```bash
+cp $SKILL/assets/bff-security-base.js        ./src/middleware/security.js
+cp $SKILL/assets/fastapi_security_base.py    ./app/security.py
+cp $SKILL/assets/go_security_base.go         ./internal/security/security.go
+```
+
+### 第 4 步：CI 门禁一行接入
+
+```yaml
+- name: Security pattern scan
+  run: python3 $HOME/.workbuddy/skills/agent-web-security/scripts/scan_risky_patterns.py . --severity high --fail-on high
+```
+
+退出码：`0` 通过（可放行）/ `1` 触发门禁（阻断合并）/ `2` 路径错误（要修流水线，别当成漏洞）。
+
+### 三条最短路径
+
+| 目标 | 最短做法 | 耗时 |
+|---|---|---|
+| 知道项目有什么问题 | 第 1 步扫一遍，看 HIGH/CRITICAL | 1 分钟 |
+| 把某个洞改对 | 第 2 步描述问题，拿 patch 片段 | 2 分钟 |
+| 让团队不再写错 | 第 4 步接 CI + 第 3 步铺基线 | 半天 |
+
 
 
 ## 1. `CodeSecuritySkill.md` — 总控入口（134 行）
