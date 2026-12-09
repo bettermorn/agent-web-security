@@ -1,19 +1,20 @@
 # agent-web-security 产物文件说明
 
-- 本文件说明目录下各产物是做什么的、何时生效。  
+- 本文件说明目录下各产物是做什么的、何时生效。
 - 合计 2425 行，扫描规则 46 条。
 
 ## 概览
 
-| # | 类别    | 包含文件                             | 何时生效       |
-| - | ----- | -------------------------------- | ---------- |
-| 1 | 主控文件  | `SKILL.md`                       | 技能被触发时读    |
-| 2 | 使用说明  | `SecuritySkill-使用说明.md`          | 人阅读，不参与执行  |
-| 3 | 分层规范  | `references/` 6 份                | 按任务涉及的层按需读 |
-| 4 | 可执行工具 | `scripts/scan_risky_patterns.py` | 需要扫描时执行    |
-| 5 | 基线模板  | `assets/` 3 份                    | 需要写安全代码时复制 |
 
-按「谁读」划分：`SKILL.md` 和 `references/` 是给 AI 的作业指导书，`SecuritySkill-使用说明.md` 和 `assets/` 是给人用的，`scripts/` 是被执行的工具。
+| # | 类别       | 包含文件                         | 何时生效             |
+| - | ---------- | -------------------------------- | -------------------- |
+| 1 | 主控文件   | `CodeSecuritySKILL.md`           | 技能被触发时读       |
+| 2 | 使用说明   | `CodeSecuritySkill-使用说明.md`  | 人阅读，不参与执行   |
+| 3 | 分层规范   | `references/` 6 份               | 按任务涉及的层按需读 |
+| 4 | 可执行工具 | `scripts/scan_risky_patterns.py` | 需要扫描时执行       |
+| 5 | 基线模板   | `assets/` 3 份                   | 需要写安全代码时复制 |
+
+按「谁读」划分：`CodeSecuritySKILL.md` 和 `references/` 是给 AI 的作业指导书，`CodeSecuritySkill-使用说明.md` 和 `assets/` 是给人用的，`scripts/` 是被执行的工具。
 
 ## 快速使用（Quick Start）
 
@@ -23,7 +24,7 @@
 
 ```bash
 SKILL=~/.workbuddy/skills/agent-web-security
-ls $SKILL/SKILL.md && python3 $SKILL/scripts/scan_risky_patterns.py --help | head -5
+ls $SKILL/CodeSecuritySKILL.md && python3 $SKILL/scripts/scan_risky_patterns.py --help | head -5
 ```
 
 目录存在即可用，不需要安装依赖（纯标准库，Python 3.9+）。
@@ -46,13 +47,14 @@ python3 $SKILL/scripts/scan_risky_patterns.py . --json > sec.json
 
 不用记命令，把需求说清楚就行，技能会按层只取相关规范：
 
-| 你想做的事 | 这样说 |
-|---|---|
-| 全量评审 | 「用 agent-web-security 评审 ./my-app，重点看 FastAPI 越权和 Markdown 渲染」 |
-| 单点加固 | 「这段 Agent 工具调用有 SSRF 风险吗？帮我改成安全版本」 |
-| 要基线代码 | 「按规范给我一套 Express 安全中间件，会话存 Redis」 |
-| 接 CI | 「把安全扫描加进 GitHub Actions，高危直接 fail」 |
-| 上线前自查 | 「按清单做一次上线前安全自查」 |
+
+| 你想做的事 | 这样说                                                                       |
+| ---------- | ---------------------------------------------------------------------------- |
+| 全量评审   | 「用 agent-web-security 评审 ./my-app，重点看 FastAPI 越权和 Markdown 渲染」 |
+| 单点加固   | 「这段 Agent 工具调用有 SSRF 风险吗？帮我改成安全版本」                      |
+| 要基线代码 | 「按规范给我一套 Express 安全中间件，会话存 Redis」                          |
+| 接 CI      | 「把安全扫描加进 GitHub Actions，高危直接 fail」                             |
+| 上线前自查 | 「按清单做一次上线前安全自查」                                               |
 
 也可显式指定：输入 `/agent-web-security`，或说「用 agent-web-security 技能看这个项目」。
 
@@ -77,15 +79,14 @@ cp $SKILL/assets/go_security_base.go         ./internal/security/security.go
 
 ### 三条最短路径
 
-| 目标 | 最短做法 | 耗时 |
-|---|---|---|
+
+| 目标               | 最短做法                        | 耗时   |
+| ------------------ | ------------------------------- | ------ |
 | 知道项目有什么问题 | 第 1 步扫一遍，看 HIGH/CRITICAL | 1 分钟 |
-| 把某个洞改对 | 第 2 步描述问题，拿 patch 片段 | 2 分钟 |
-| 让团队不再写错 | 第 4 步接 CI + 第 3 步铺基线 | 半天 |
+| 把某个洞改对       | 第 2 步描述问题，拿 patch 片段  | 2 分钟 |
+| 让团队不再写错     | 第 4 步接 CI + 第 3 步铺基线    | 半天   |
 
-
-
-## 1. `CodeSecuritySkill.md` — 总控入口（134 行）
+## 1. `CodeSecuritySKILL.md` — 总控入口（134 行）
 
 技能的调度核心。
 
@@ -94,8 +95,6 @@ cp $SKILL/assets/go_security_base.go         ./internal/security/security.go
 - 刻意只写判断逻辑、不写具体代码，加载成本低，具体实现留给第 3 类按需取。
 
 **它决定了「按什么顺序做、查哪些面、交付什么格式」。** Step 5 强制输出三件套：风险清单（含 `文件:行`）、可直接 patch 的代码、验证命令，避免给出「建议使用 helmet」这类没有落点的回答。
-
-
 
 ## 2. `CodeSecuritySkill-使用说明.md` — 人类文档（210 行）
 
@@ -112,22 +111,19 @@ cp $SKILL/assets/go_security_base.go         ./internal/security/security.go
 
 **它的作用是让人知道这套东西怎么调、边界在哪。**
 
-
-
 ## 3. `references/` — 六份分层规范（合计 1132 行）
 
 按「前端 / 网关 / 后端 / Agent / 验证」拆开，避免一个问题把六份全灌进上下文：
 
-| 文件                  |  行数 | 覆盖内容                                                                                                                                                   |
-| ------------------- | --: | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `react-frontend.md` | 134 | CSP、Markdown sanitize、流式输出解析时机、token 存放、开放重定向                                                                                                          |
-| `node-bff.md`       | 174 | helmet/CORS/限流/Cookie/CSRF、内部票据、SSE 与 WebSocket 鉴权、静态资源与 sourcemap                                                                                     |
-| `go-web.md`         | 301 | 服务器超时防 slowloris、`WithValidMethods` 锁 JWT 算法、`html/template` vs `text/template`、`SafeJoin`、`Dialer.Control` 做 SSRF、`exec.Command` 参数分传、Gin/Echo/chi 差异 |
-| `fastapi-api.md`    | 168 | JWT 校验依赖、归属校验进 dependency、参数化查询、严格 schema、路径穿越、上传校验                                                                                                    |
-| `agent-runtime.md`  | 187 | **本技能的差异化部分**：提示注入、工具授权、SSRF、代码执行沙箱、多租户检索过滤、RAG 投毒、token 预算、审计日志、MCP 供应链                                                                               |
-| `verification.md`   | 168 | 依赖审计、SAST/DAST 命令、跨语言安全单测样例、上线检查表、修复优先级                                                                                                                |
 
-
+| 文件                | 行数 | 覆盖内容                                                                                                                                                                     |
+| ------------------- | ---: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `react-frontend.md` |  134 | CSP、Markdown sanitize、流式输出解析时机、token 存放、开放重定向                                                                                                             |
+| `node-bff.md`       |  174 | helmet/CORS/限流/Cookie/CSRF、内部票据、SSE 与 WebSocket 鉴权、静态资源与 sourcemap                                                                                          |
+| `go-web.md`         |  301 | 服务器超时防 slowloris、`WithValidMethods` 锁 JWT 算法、`html/template` vs `text/template`、`SafeJoin`、`Dialer.Control` 做 SSRF、`exec.Command` 参数分传、Gin/Echo/chi 差异 |
+| `fastapi-api.md`    |  168 | JWT 校验依赖、归属校验进 dependency、参数化查询、严格 schema、路径穿越、上传校验                                                                                             |
+| `agent-runtime.md`  |  187 | **本技能的差异化部分**：提示注入、工具授权、SSRF、代码执行沙箱、多租户检索过滤、RAG 投毒、token 预算、审计日志、MCP 供应链                                                   |
+| `verification.md`   |  168 | 依赖审计、SAST/DAST 命令、跨语言安全单测样例、上线检查表、修复优先级                                                                                                         |
 
 ## 4. `scripts/scan_risky_patterns.py` — 唯一的执行体（389 行）
 
@@ -139,21 +135,18 @@ cp $SKILL/assets/go_security_base.go         ./internal/security/security.go
 
 **它是把规范变成可验证事实的那一环**——没有它，评审结论只能靠肉眼。
 
-
-
 ## 5. `assets/` — 三份基线模板（合计 560 行）
 
 复制后改配置即用，保证不同项目产出的安全代码风格一致：
 
-| 文件                         |  行数 | 内含模块                                                                                                      |
-| -------------------------- | --: | --------------------------------------------------------------------------------------------------------- |
-| `bff-security-base.js`     | 114 | Express：安全头、CORS、双维度限流、会话加载、CSRF、内部票据签发与头清洗、统一错误处理                                                        |
-| `fastapi_security_base.py` | 173 | `Principal` 依赖、`owned_doc`、严格 Pydantic 模型、`SafeJoin`、SSRF 私网拦截与逐跳复检、工具授权 `dispatch`、上传校验                  |
-| `go_security_base.go`      | 273 | `JWTMiddleware`、`SafeJoin`、`SafeDialer`/`SafeClient`、`SafeCommand`、`MaxBytesReader`、`NewServer` 超时、常量时间比较 |
+
+| 文件                       | 行数 | 内含模块                                                                                                                |
+| -------------------------- | ---: | ----------------------------------------------------------------------------------------------------------------------- |
+| `bff-security-base.js`     |  114 | Express：安全头、CORS、双维度限流、会话加载、CSRF、内部票据签发与头清洗、统一错误处理                                   |
+| `fastapi_security_base.py` |  173 | `Principal` 依赖、`owned_doc`、严格 Pydantic 模型、`SafeJoin`、SSRF 私网拦截与逐跳复检、工具授权 `dispatch`、上传校验   |
+| `go_security_base.go`      |  273 | `JWTMiddleware`、`SafeJoin`、`SafeDialer`/`SafeClient`、`SafeCommand`、`MaxBytesReader`、`NewServer` 超时、常量时间比较 |
 
 其中 `go_security_base.go` 已实测 `gofmt` 零改动、`go build` 编译通过。
-
-
 
 ## 附：一次评审中的协作顺序
 
