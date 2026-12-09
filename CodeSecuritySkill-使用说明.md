@@ -39,6 +39,56 @@ agent-web-security/
 
 分发包：`~/.workbuddy/skills/agent-web-security.zip`
 
+
+## 快速上手（Quick Start）
+
+三步走完，五分钟内出第一个结果。参数、场景与局限的细节见后文。
+
+### 第 1 步：扫一遍，看有没有硬伤
+
+```bash
+SKILL=~/.workbuddy/skills/agent-web-security
+python3 $SKILL/scripts/scan_risky_patterns.py . --severity high
+```
+
+拿到形如 `[HIGH] app/api/users.py:42  字符串拼接 SQL  →  改用参数化查询` 的清单，按 `文件:行` 直接定位。完整参数与退出码见第 6 节。
+
+目录存在即可用，纯标准库、无第三方依赖（Python 3.9+）。
+
+### 第 2 步：把问题说清楚，让技能接手
+
+不用记命令，一句话即可。技能会按层取规范，给出可 patch 的改法：
+
+| 你想做的事 | 这样说 |
+|---|---|
+| 全量评审 | 用 agent-web-security 评审 ./my-app，重点看 FastAPI 越权和 Markdown 渲染 |
+| 单点加固 | 这段 Agent 工具调用有 SSRF 风险吗？帮我改成安全版本 |
+| 要基线代码 | 按规范给我一套 Express 安全中间件，会话存 Redis |
+| 接 CI | 把安全扫描加进 GitHub Actions，高危直接 fail |
+| 上线前自查 | 按清单做一次上线前安全自查 |
+
+五种用法展开见第 5 节，三种唤起方式（自动匹配 / 显式点名 / 斜杠命令）见第 2 节。
+
+### 第 3 步：把基线铺进项目
+
+```bash
+cp $SKILL/assets/bff-security-base.js        ./src/middleware/security.js
+cp $SKILL/assets/fastapi_security_base.py    ./app/security.py
+cp $SKILL/assets/go_security_base.go         ./internal/security/security.go
+```
+
+模板是**基线不是终点**：白名单域名、限流阈值、密钥路径、租户字段名都要按项目实际改。
+
+### 最短路径
+
+| 目标 | 做法 | 耗时 |
+|---|---|---|
+| 知道项目有什么问题 | 第 1 步扫一遍，看 HIGH / CRITICAL | 1 分钟 |
+| 把某个洞改对 | 第 2 步描述问题，拿 patch 片段 | 2 分钟 |
+| 让团队不再写错 | 第 3 步铺基线 + 接入 CI 门禁（见第 5 节 E） | 半天 |
+
+> 上述命令假设在同一 shell 会话内执行（`$SKILL` 变量在会话内有效）。逐条单独粘贴到新终端时，把 `$SKILL` 换成 `~/.workbuddy/skills/agent-web-security`。
+
 ---
 
 ## 2. 三种触发方式
